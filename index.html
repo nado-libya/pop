@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نظام إدارة المطاعم المتقدم | PRO Cost Control V4 - Ultimate Cloud</title>
+    
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e3a8a',    // أزرق داكن (الهوية البصرية الرئيسية)
+                        secondary: '#3b82f6',  // أزرق فاتح (للأزرار والتفاعلات)
+                        accent: '#f59e0b',     // برتقالي/ذهبي (للتنبيهات والأيقونات البارزة)
+                        dark: '#0f172a',       // كحلي غامق جداً 
+                        light: '#f8fafc',      // رمادي فاتح 
+                        success: '#10b981',    // أخضر للنجاح
+                        danger: '#ef4444',     // أحمر للأخطاء
+                        warning: '#eab308',    // أصفر للتحذيرات
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'], 
+                    },
+                    animation: {
+                        'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                        'slide-down': 'slideDown 0.3s ease-out',
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slight': 'bounceSlight 2s infinite',
+                    },
+                    keyframes: {
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        slideDown: {
+                            '0%': { transform: 'translateY(-20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        bounceSlight: {
+                            '0%, 100%': { transform: 'translateY(-5%)', animationTimingFunction: 'cubic-bezier(0.8,0,1,1)' },
+                            '50%': { transform: 'none', animationTimingFunction: 'cubic-bezier(0,0,0.2,1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- React & ReactDOM (Production versions for maximum performance) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- HTML2PDF Library for saving Reports as PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- ========================================================================= -->
+    <!-- 🚨 إعدادات قاعدة البيانات السحابية (Firebase) 🚨 -->
+    <!-- ========================================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        // ⬇️⬇️⬇️ ضع كود الفايربيس (firebaseConfig) الخاص بك هنا ⬇️⬇️⬇️
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCD1tMLhhPxa3vxj-J5aghpfD2ySnjCfto",
+  authDomain: "project-e4886.firebaseapp.com",
+  projectId: "project-e4886",
+  storageBucket: "project-e4886.firebasestorage.app",
+  messagingSenderId: "66527930304",
+  appId: "1:66527930304:web:4ff6c1860aeedf30284a25",
+  measurementId: "G-XLL7ZVT2QW"
+};
+        // ⬆️⬆️⬆️ نهاية كود الفايربيس ⬆️⬆️⬆️
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+
+            // جعل الفايربيس متاحاً لنظام الرياكت
+            window.firebaseDb = db;
+            window.firebaseUtils = { doc, setDoc, onSnapshot };
+            
+            // إبلاغ النظام بأن السحابة جاهزة للعمل
+            window.dispatchEvent(new Event('firebaseReady'));
+            console.log("Firebase Connected Successfully!");
+        } catch (error) {
+            console.error("Firebase Connection Error:", error);
+            // في حال الفشل، النظام سيعمل محلياً ولن يتوقف
+            window.dispatchEvent(new Event('firebaseReady')); 
+        }
+    </script>
+
+    <!-- Custom CSS for specific UI needs & Mobile enhancements -->
+    <style>
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-color: #f1f5f9; 
+            -webkit-tap-highlight-color: transparent; 
+            overflow: hidden; 
+            touch-action: pan-x pan-y;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Print Mode Styles */
+        @media print {
+            body * { visibility: hidden; background-color: white !important; }
+            #printable-area, #printable-area * { visibility: visible; color: black !important; }
+            #printable-area { position: absolute; left: 0; top: 0; width: 100%; padding: 0; margin: 0; }
+            .no-print { display: none !important; }
+        }
+
+        /* Inputs Fixes */
+        input:focus, select:focus, textarea:focus { outline: none; }
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        
+        /* Fix mobile pull-to-refresh */
+        html, body { overscroll-behavior-y: contain; }
+
+        /* PDF Export */
+        .pdf-avoid-break { page-break-inside: avoid; }
+        .pdf-container { width: 100%; max-width: 794px; margin: 0 auto; background: white; color: black; } 
+    </style>
+</head>
+<body class="text-gray-800 antialiased selection:bg-accent selection:text-white">
+    <!-- Root element for React -->
+    <div id="root">
+        <!-- شاشة التحميل الأولية المريحة للعين -->
+        <div style="height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column; background: #0f172a; color: white;">
+            <div style="width: 80px; height: 80px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #3b82f6; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px;"></div>
+            <h2 style="font-family: Cairo; font-weight: bold; font-size: 1.5rem;">جاري تهيئة النظام والمزامنة السحابية...</h2>
+            <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+        // ============================================================================
+        // 1. UTILITIES & HELPER FUNCTIONS
+        // ============================================================================
+        
+        const generateId = () => Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+        
+        const getTodayDate = () => {
+            const d = new Date();
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            return d.toISOString().split('T')[0];
+        };
+
+        const formatMoney = (amount) => Number(amount).toLocaleString('ar-LY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // Unit Conversion Logic (Base units are g and ml)
+        const getBaseUnitMultiplier = (unit) => ['kg', 'l'].includes(unit) ? 1000 : 1;
+        const getBaseUnitName = (unit) => unit === 'kg' ? 'جرام (g)' : unit === 'l' ? 'مل (ml)' : 'قطعة (pcs)';
+        const getMainUnitName = (unit) => unit === 'kg' ? 'كيلوجرام' : unit === 'l' ? 'لتر' : 'قطعة';
+
+        // Cost Calculation Engine
+        const getMaterialActualCostBase = (material) => {
+            if (!material || material.totalQty === 0 || material.totalCost === 0) return 0;
+            const usableQtyOriginalUnit = material.totalQty * (1 - ((material.wastePercent || 0) / 100));
+            if (usableQtyOriginalUnit <= 0) return 0; 
+            const totalBaseUnits = usableQtyOriginalUnit * getBaseUnitMultiplier(material.unit);
+            return material.totalCost / totalBaseUnits;
+        };
+
+        const calculateProductCost = (product, allMaterials) => {
+            let cost = 0;
+            if (!product.ingredients || !Array.isArray(product.ingredients)) return cost;
+            product.ingredients.forEach(ing => {
+                const mat = allMaterials.find(m => m.id === ing.materialId);
+                if (mat) {
+                    cost += getMaterialActualCostBase(mat) * ing.qty;
+                }
+            });
+            return cost;
+        };
+
+
+        // ============================================================================
+        // 2. CUSTOM HOOKS FOR DATA (FIREBASE + LOCAL BACKUP)
+        // ============================================================================
+        
+        // Hook 1: Local Only State (For Auth Session - Keep login per device)
+        function useLocalState(key, initialValue) {
+            const [storedValue, setStoredValue] = useState(() => {
+                try {
+                    const item = window.localStorage.getItem(key);
+                    return item ? JSON.parse(item) : initialValue;
+                } catch (error) { return initialValue; }
+            });
+            const setValue = (value) => {
+                try {
+                    const valueToStore = value instanceof Function ? value(storedValue) : value;
+                    setStoredValue(valueToStore);
+                    window.localStorage.setItem(key, JSON.stringify(valueToStore));
+                } catch (error) {}
+            };
+            return [storedValue, setValue];
+        }
+
+        // Hook 2: Cloud Synced State (Zero Data Loss Migration!)
+        // هذا الهوك يضمن عدم فقدان البيانات: يقرأ من المتصفح أولاً، ثم يدمج ويرفع للسحابة
+        function useFirebaseState(key, initialValue) {
+            const [storedValue, setStoredValue] = useState(() => {
+                try {
+                    const item = window.localStorage.getItem(key);
+                    return item ? JSON.parse(item) : initialValue;
+                } catch (error) { return initialValue; }
+            });
+
+            useEffect(() => {
+                if (!window.firebaseDb || !window.firebaseUtils) return;
+                const { doc, onSnapshot, setDoc } = window.firebaseUtils;
+                const docRef = doc(window.firebaseDb, 'pro_v4_data', key); // Collection name
+                
+                const unsubscribe = onSnapshot(docRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        // Data exists in cloud -> Sync to local
+                        const data = docSnap.data().value;
+                        setStoredValue(data);
+                        window.localStorage.setItem(key, JSON.stringify(data)); 
+                    } else {
+                        // MIGRATION: Cloud is empty -> Push existing local data to cloud
+                        setDoc(docRef, { value: storedValue }).catch(e => console.error("Migration Error:", e));
+                    }
+                }, (error) => {
+                    console.error("Firebase read error:", error);
+                });
+
+                return () => unsubscribe();
+            }, [key]);
+
+            const setValue = (value) => {
+                try {
+                    const valueToStore = value instanceof Function ? value(storedValue) : value;
+                    
+                    // 1. Update UI Instantly (Optimistic UI)
+                    setStoredValue(valueToStore);
+                    
+                    // 2. Save locally immediately as backup
+                    window.localStorage.setItem(key, JSON.stringify(valueToStore)); 
+
+                    // 3. Push to Firebase
+                    if (window.firebaseDb && window.firebaseUtils) {
+                        const { doc, setDoc } = window.firebaseUtils;
+                        setDoc(doc(window.firebaseDb, 'pro_v4_data', key), { value: valueToStore })
+                            .catch(err => console.error("Firebase write error:", err));
+                    }
+                } catch (error) { console.error("Error setting state:", error); }
+            };
+
+            return [storedValue, setValue];
+        }
+
+
+        // ============================================================================
+        // 3. REUSABLE UI COMPONENTS
+        // ============================================================================
+
+        const Modal = ({ isOpen, title, children, onClose, widthClass = "max-w-xl", icon = null, isDanger = false, isPrintable = false }) => {
+            if (!isOpen) return null;
+            
+            useEffect(() => {
+                document.body.style.overflow = 'hidden';
+                return () => { document.body.style.overflow = 'auto'; }
+            }, []);
+
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 animate-fade-in">
+                    {/* Backdrop */}
+                    <div className="absolute inset-0 bg-dark/80 backdrop-blur-sm" onClick={onClose}></div>
+                    
+                    {/* Modal Content Box */}
+                    <div className={`bg-white rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.3)] w-full ${widthClass} my-auto flex flex-col max-h-[90vh] sm:max-h-[85vh] relative z-10 animate-slide-up overflow-hidden border border-gray-200`}>
+                        
+                        {/* Header */}
+                        <div className={`px-6 py-5 border-b flex justify-between items-center shrink-0 no-print ${isDanger ? 'bg-red-50 border-red-100' : 'bg-gray-50 border-gray-100'}`}>
+                            <h3 className={`text-xl font-black flex items-center gap-3 ${isDanger ? 'text-red-600' : 'text-primary'}`}>
+                                {icon && <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm ${isDanger ? 'bg-red-500' : 'bg-gradient-to-tr from-primary to-secondary'}`}>
+                                    <i className={`fa-solid ${icon}`}></i>
+                                </div>}
+                                {title}
+                            </h3>
+                            <div className="flex items-center gap-2">
+                                {isPrintable && (
+                                    <button onClick={() => window.print()} className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200 transition-colors flex items-center justify-center shadow-sm">
+                                        <i className="fa-solid fa-print text-lg"></i>
+                                    </button>
+                                )}
+                                <button onClick={onClose} className="w-10 h-10 rounded-full bg-white border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-red-500 transition-colors flex items-center justify-center shadow-sm">
+                                    <i className="fa-solid fa-times text-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Body */}
+                        <div id={isPrintable ? "printable-area" : ""} className="overflow-y-auto custom-scrollbar flex-1 p-6 pb-8 bg-white">
+                            {children}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ToastContainer = ({ toasts, removeToast }) => (
+            <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[120] flex flex-col gap-3 w-full max-w-sm px-4 pointer-events-none">
+                {toasts.map(toast => {
+                    const styles = {
+                        success: 'bg-success text-white border-green-600 shadow-[0_10px_30px_rgba(16,185,129,0.3)]',
+                        error: 'bg-danger text-white border-red-600 shadow-[0_10px_30px_rgba(239,68,68,0.3)]',
+                        warning: 'bg-warning text-dark border-yellow-500 shadow-[0_10px_30px_rgba(234,179,8,0.3)]',
+                        info: 'bg-dark text-white border-gray-800 shadow-[0_10px_30px_rgba(15,23,42,0.3)]'
+                    };
+                    const icons = { success: 'fa-check-circle', error: 'fa-circle-xmark', warning: 'fa-triangle-exclamation', info: 'fa-circle-info' };
+                    
+                    return (
+                        <div key={toast.id} className={`pointer-events-auto flex items-center gap-3 px-5 py-4 rounded-2xl border ${styles[toast.type]} animate-slide-down transition-all`}>
+                            <i className={`fa-solid ${icons[toast.type]} text-2xl`}></i>
+                            <span className="font-bold text-sm flex-1 leading-relaxed">{toast.message}</span>
+                            <button onClick={() => removeToast(toast.id)} className="opacity-70 hover:opacity-100 p-1"><i className="fa-solid fa-times"></i></button>
+                        </div>
+                    );
+                })}
+            </div>
+        );
+
+
+        // ============================================================================
+        // 4. MAIN APPLICATION COMPONENT
+        // ============================================================================
+        function App() {
+            // ------------------------------------------------------------------------
+            // GLOBAL STATES
+            // ------------------------------------------------------------------------
+            const [activeTab, setActiveTab] = useState('pos'); // جعلنا نقطة البيع هي الواجهة الافتراضية
+            const [currentUser, setCurrentUser] = useLocalState('pro_v4_auth', null); 
+            
+            // Toasts & Dialogs
+            const [toasts, setToasts] = useState([]);
+            const addToast = useCallback((message, type = 'info') => {
+                const id = generateId();
+                setToasts(prev => [...prev, { id, message, type }]);
+                setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+            }, []);
+
+            const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', onConfirm: null, isDanger: false });
+            const showConfirm = useCallback((title, message, onConfirm, isDanger = false) => {
+                setConfirmDialog({ isOpen: true, title, message, onConfirm, isDanger });
+            }, []);
+
+            // ------------------------------------------------------------------------
+            // DATA MODELS (Synced securely with Firebase)
+            // ------------------------------------------------------------------------
+            
+            const defaultSettings = {
+                systemName: 'برجر هب | Burger Hub',
+                currency: 'د.ل',
+                ownerEmail: 'bofa@gmail.com', // حسب طلبك
+                ownerPass: '12341256', // حسب طلبك
+                taxRate: 0, 
+            };
+            
+            const [settings, setSettings] = useFirebaseState('pro_v4_settings', defaultSettings);
+            const [employees, setEmployees] = useFirebaseState('pro_v4_employees', []);
+            const [materials, setMaterials] = useFirebaseState('pro_v4_materials', []);
+            const [categories, setCategories] = useFirebaseState('pro_v4_categories', [
+                {id: 'cat_1', name: 'وجبات رئيسية', icon: 'fa-burger'}, 
+                {id: 'cat_2', name: 'مشروبات', icon: 'fa-mug-hot'},
+                {id: 'cat_3', name: 'إضافات', icon: 'fa-french-fries'}
+            ]);
+            const [products, setProducts] = useFirebaseState('pro_v4_products', []);
+            const [activeSession, setActiveSession] = useFirebaseState('pro_v4_active_session', null);
+            const [sessionsHistory, setSessionsHistory] = useFirebaseState('pro_v4_sessions_history', []);
+
+
+            // ------------------------------------------------------------------------
+            // SECURITY: AUTO LOGOUT (1 Hour) & PERMISSIONS
+            // ------------------------------------------------------------------------
+            useEffect(() => {
+                if (!currentUser) return;
+                let timeoutId;
+                const TIMEOUT_DURATION = 60 * 60 * 1000; // 1 Hour
+                
+                const resetTimer = () => {
+                    clearTimeout(timeoutId);
+                    timeoutId = setTimeout(() => {
+                        setCurrentUser(null);
+                        addToast('تم تسجيل الخروج التلقائي لحماية البيانات.', 'warning');
+                    }, TIMEOUT_DURATION);
+                };
+
+                const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+                events.forEach(event => document.addEventListener(event, resetTimer, true));
+                resetTimer(); 
+                
+                return () => {
+                    clearTimeout(timeoutId);
+                    events.forEach(event => document.removeEventListener(event, resetTimer, true));
+                };
+            }, [currentUser, setCurrentUser, addToast]);
+
+            const hasPermission = useCallback((permName) => {
+                if (!currentUser) return false;
+                if (currentUser.role === 'owner') return true; 
+                return !!(currentUser.permissions && currentUser.permissions[permName]);
+            }, [currentUser]);
+
+
+            // ============================================================================
+            // COMPONENT: AUTHENTICATION (LOGIN WITH FACE ID SUPPORT)
+            // ============================================================================
+            if (!currentUser) {
+                const LoginScreen = () => {
+                    const [email, setEmail] = useState('');
+                    const [password, setPassword] = useState('');
+                    const [errorMsg, setErrorMsg] = useState('');
+
+                    const handleLogin = (e) => {
+                        e.preventDefault();
+                        setErrorMsg('');
+
+                        // Super Admin Verification
+                        if (email === settings.ownerEmail && password === settings.ownerPass) {
+                            setCurrentUser({ id: 'owner', name: 'المدير العام (المالك)', role: 'owner', email: email });
+                            return;
+                        }
+
+                        // Employee Verification
+                        const emp = employees.find(emp => emp.email === email && emp.password === password);
+                        if (emp) {
+                            if (!emp.isActive) {
+                                setErrorMsg('عذراً، تم إيقاف حسابك من قبل الإدارة.');
+                                return;
+                            }
+                            setCurrentUser({ id: emp.id, name: emp.name, role: 'staff', email: emp.email, permissions: emp.permissions });
+                            return;
+                        }
+
+                        setErrorMsg('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+                    };
+
+                    return (
+                        <div className="min-h-screen bg-dark flex items-center justify-center p-4 relative overflow-hidden font-cairo">
+                            {/* Abstract Background */}
+                            <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-primary rounded-full mix-blend-screen filter blur-[100px] opacity-30 animate-pulse-slow pointer-events-none"></div>
+                            <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-accent rounded-full mix-blend-screen filter blur-[100px] opacity-20 pointer-events-none"></div>
+                            
+                            <div className="bg-white/10 backdrop-blur-xl border border-white/20 p-8 sm:p-12 rounded-3xl shadow-2xl w-full max-w-md z-10 animate-slide-up relative">
+                                
+                                <div className="text-center mb-10">
+                                    <div className="w-24 h-24 bg-gradient-to-tr from-accent to-yellow-400 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg transform rotate-3 hover:rotate-0 transition-transform duration-300 border border-white/30">
+                                        <i className="fa-solid fa-burger text-5xl text-dark"></i>
+                                    </div>
+                                    <h1 className="text-3xl font-black text-white tracking-tight">{settings.systemName}</h1>
+                                    <p className="text-blue-200 mt-2 text-sm font-bold flex items-center justify-center gap-2">
+                                        Ultimate Cloud Edition <i className="fa-solid fa-cloud-check text-green-400"></i>
+                                    </p>
+                                </div>
+
+                                {errorMsg && (
+                                    <div className="bg-red-500/20 border border-red-500/50 text-red-200 p-4 rounded-xl text-sm mb-6 flex items-start gap-3 animate-fade-in backdrop-blur-md">
+                                        <i className="fa-solid fa-triangle-exclamation mt-0.5"></i>
+                                        <span className="font-bold">{errorMsg}</span>
+                                    </div>
+                                )}
+
+                                <form onSubmit={handleLogin} className="space-y-5">
+                                    {/* Using autoComplete triggers iOS Keychain / FaceID / Android AutoFill */}
+                                    <div>
+                                        <label htmlFor="emailInput" className="block text-sm font-bold text-gray-300 mb-2 ml-1">البريد الإلكتروني</label>
+                                        <div className="relative">
+                                            <i className="fa-solid fa-envelope absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                            <input id="emailInput" required type="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} 
+                                                autoComplete="username"
+                                                className="w-full bg-dark/50 border border-gray-600 text-white p-4 pr-12 rounded-xl focus:ring-2 focus:ring-accent outline-none transition-all placeholder-gray-500 font-sans" 
+                                                placeholder="bofa@gmail.com" dir="ltr" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label htmlFor="passwordInput" className="block text-sm font-bold text-gray-300 mb-2 ml-1">كلمة المرور</label>
+                                        <div className="relative">
+                                            <i className="fa-solid fa-lock absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                            <input id="passwordInput" required type="password" name="password" value={password} onChange={e=>setPassword(e.target.value)} 
+                                                autoComplete="current-password"
+                                                className="w-full bg-dark/50 border border-gray-600 text-white p-4 pr-12 rounded-xl focus:ring-2 focus:ring-accent outline-none transition-all placeholder-gray-500 font-sans" 
+                                                placeholder="••••••••" dir="ltr" />
+                                        </div>
+                                    </div>
+                                    <button type="submit" className="w-full bg-gradient-to-r from-accent to-yellow-500 text-dark font-black text-lg py-4 rounded-xl hover:shadow-[0_0_20px_rgba(245,158,11,0.5)] transition-all transform hover:-translate-y-1 mt-4 flex justify-center items-center gap-2">
+                                        دخول آمن <i className="fa-solid fa-arrow-left"></i>
+                                    </button>
+                                </form>
+                                
+                                <div className="mt-8 flex justify-center items-center gap-3 text-xs text-gray-400 font-bold">
+                                    <i className="fa-brands fa-apple text-xl"></i> يدعم بصمة الوجه Face ID
+                                </div>
+                            </div>
+                            <ToastContainer toasts={toasts} removeToast={(id) => setToasts(t => t.filter(x => x.id !== id))} />
+                        </div>
+                    );
+                };
+                return <LoginScreen />;
+            }
+
+
+            // ============================================================================
+            // COMPONENT: POINT OF SALE (POS) - الأساس الجديد بدلاً من قسم الجرد كنقطة بداية
+            // ============================================================================
+            const PointOfSale = () => {
+                if (!hasPermission('managePos')) return <div className="p-10 text-center text-gray-400"><i className="fa-solid fa-lock text-6xl mb-4 opacity-50"></i><p className="font-bold text-lg">صلاحية غير متوفرة لاستخدام الكاشير.</p></div>;
+
+                const [cart, setCart] = useState([]);
+                const [searchQuery, setSearchQuery] = useState('');
+                const [activeCat, setActiveCat] = useState('all');
+                const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
+
+                // تصفية المنتجات بناءً على البحث والقسم
+                const displayProducts = useMemo(() => {
+                    return products.filter(p => {
+                        const matchCat = activeCat === 'all' || p.categoryId === activeCat;
+                        const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+                        return matchCat && matchSearch;
+                    });
+                }, [products, activeCat, searchQuery]);
+
+                const cartTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+                const addToCart = (product) => {
+                    if (!activeSession) {
+                        addToast('يجب فتح وردية (جلسة عمل) من قسم الورديات لتتمكن من البيع.', 'warning');
+                        return;
+                    }
+                    
+                    setCart(prev => {
+                        const existing = prev.find(i => i.productId === product.id);
+                        if (existing) {
+                            return prev.map(i => i.productId === product.id ? { ...i, qty: i.qty + 1 } : i);
+                        }
+                        return [...prev, { 
+                            id: generateId(), 
+                            productId: product.id, 
+                            name: product.name, 
+                            price: parseFloat(product.sellPrice), 
+                            qty: 1, 
+                            ingredients: product.ingredients || [] 
+                        }];
+                    });
+                };
+
+                const updateCartQty = (cartItemId, delta) => {
+                    setCart(prev => prev.map(item => {
+                        if (item.id === cartItemId) {
+                            const newQty = item.qty + delta;
+                            return newQty > 0 ? { ...item, qty: newQty } : null; 
+                        }
+                        return item;
+                    }).filter(Boolean));
+                };
+
+                const handleCheckout = () => {
+                    if(cart.length === 0 || !activeSession) return;
+                    
+                    // 1. حساب المواد المطلوبة للطلب بالكامل
+                    let requiredMaterials = {}; 
+                    cart.forEach(cartItem => {
+                        cartItem.ingredients.forEach(ing => {
+                            requiredMaterials[ing.materialId] = (requiredMaterials[ing.materialId] || 0) + (ing.qty * cartItem.qty);
+                        });
+                    });
+                    
+                    // 2. التحقق والخصم من المخزون
+                    let tempMaterials = JSON.parse(JSON.stringify(materials)); 
+                    let stockErrors = [];
+
+                    for (let mId in requiredMaterials) {
+                        const matIdx = tempMaterials.findIndex(m => m.id === mId);
+                        if (matIdx === -1) {
+                            stockErrors.push(`مادة خام مفقودة من المخزن للوصفة`);
+                        } else {
+                            if (tempMaterials[matIdx].currentStock < requiredMaterials[mId]) {
+                                stockErrors.push(`نقص في ${tempMaterials[matIdx].name}`);
+                            } else {
+                                // الخصم من الرصيد الحالي
+                                tempMaterials[matIdx].currentStock -= requiredMaterials[mId];
+                            }
+                        }
+                    }
+
+                    if (stockErrors.length > 0) {
+                        showConfirm(
+                            'تحذير المخزون (Cost Control)', 
+                            `لا يمكن إتمام الطلب لأن المخزون الحالي لا يغطي مكونات الوصفة.\n\nالتفاصيل:\n${stockErrors.join(' - ')}`, 
+                            () => {}, 
+                            true
+                        );
+                        return;
+                    }
+
+                    // 3. إصدار الفاتورة وحفظها في الوردية النشطة
+                    const receipt = {
+                        id: generateId(),
+                        timestamp: new Date().toISOString(),
+                        items: cart,
+                        total: cartTotal,
+                        cashierId: currentUser.id,
+                        cashierName: currentUser.name
+                    };
+
+                    setMaterials(tempMaterials); // تحديث المخزون
+                    setActiveSession(prev => ({
+                        ...prev,
+                        receipts: [...prev.receipts, receipt],
+                        totalSales: prev.totalSales + cartTotal
+                    }));
+
+                    setCart([]);
+                    setIsMobileCartOpen(false);
+                    addToast('تمت عملية البيع وخصم المكونات بنجاح!', 'success');
+                };
+
+                // واجهة السلة المشتركة بين الجوال والكمبيوتر
+                const CartUI = () => (
+                    <div className="flex flex-col h-full bg-white md:rounded-3xl shadow-sm md:border border-gray-100 overflow-hidden">
+                        <div className="bg-dark text-white p-5 flex justify-between items-center shrink-0">
+                            <div>
+                                <h3 className="font-black text-lg flex items-center gap-2"><i className="fa-solid fa-receipt text-accent"></i> الفاتورة</h3>
+                                <p className="text-xs text-gray-400 mt-1">كاشير: {currentUser.name}</p>
+                            </div>
+                            {cart.length > 0 && (
+                                <button onClick={()=>showConfirm('مسح الفاتورة', 'هل تريد إفراغ السلة؟', ()=>setCart([]), true)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-500 transition-colors flex items-center justify-center text-sm">
+                                    <i className="fa-solid fa-trash"></i>
+                                </button>
+                            )}
+                        </div>
+                        
+                        <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 bg-gray-50/50">
+                            {!activeSession ? (
+                                <div className="h-full flex flex-col items-center justify-center text-center p-6 text-gray-400 opacity-60">
+                                    <i className="fa-solid fa-lock text-6xl mb-4"></i>
+                                    <p className="font-bold">يجب فتح وردية للبدء في البيع.</p>
+                                </div>
+                            ) : cart.length === 0 ? (
+                                <div className="h-full flex flex-col items-center justify-center text-center p-6 text-gray-400 opacity-50">
+                                    <i className="fa-solid fa-basket-shopping text-6xl mb-4"></i>
+                                    <p className="font-bold text-lg">السلة فارغة</p>
+                                </div>
+                            ) : (
+                                cart.map(item => (
+                                    <div key={item.id} className="flex flex-col bg-white border border-gray-200 p-3 rounded-2xl shadow-sm animate-slide-down">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <p className="font-bold text-sm text-gray-800 leading-tight pr-1">{item.name}</p>
+                                            <p className="text-dark font-black text-sm whitespace-nowrap" dir="ltr">{(item.price * item.qty).toFixed(2)}</p>
+                                        </div>
+                                        <div className="flex justify-between items-center mt-auto">
+                                            <span className="text-xs text-gray-500 font-bold bg-gray-100 px-2 py-1 rounded-md">{item.price} الوحدة</span>
+                                            <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-xl p-1 shadow-inner">
+                                                <button onClick={()=>updateCartQty(item.id, 1)} className="w-8 h-8 rounded-lg bg-white text-primary hover:bg-primary hover:text-white font-bold shadow-sm transition-colors flex items-center justify-center"><i className="fa-solid fa-plus text-xs"></i></button>
+                                                <span className="font-black text-sm w-8 text-center select-none">{item.qty}</span>
+                                                <button onClick={()=>updateCartQty(item.id, -1)} className="w-8 h-8 rounded-lg bg-white text-red-500 hover:bg-red-500 hover:text-white font-bold shadow-sm transition-colors flex items-center justify-center"><i className="fa-solid fa-minus text-xs"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+
+                        <div className="bg-white p-5 border-t border-gray-200 shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.03)] z-10">
+                            <div className="flex justify-between items-center mb-4 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <span className="font-black text-gray-700">الإجمالي:</span>
+                                <span className="text-3xl font-black text-success tracking-tight" dir="ltr">{formatMoney(cartTotal)} <span className="text-sm text-gray-500">{settings.currency}</span></span>
+                            </div>
+                            <button 
+                                onClick={handleCheckout} 
+                                disabled={cart.length === 0 || !activeSession} 
+                                className={`w-full py-4 rounded-xl font-black text-lg shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95
+                                ${cart.length > 0 && activeSession 
+                                    ? 'bg-gradient-to-l from-primary to-blue-700 text-white hover:shadow-xl' 
+                                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                            >
+                                <i className="fa-solid fa-hand-holding-dollar text-xl"></i> إتمام الدفع (طابعة)
+                            </button>
+                        </div>
+                    </div>
+                );
+
+                return (
+                    <div className="h-full flex flex-col md:flex-row gap-5 relative">
+                        {/* منطقة المنيو والأصناف */}
+                        <div className="flex-1 flex flex-col h-full overflow-hidden">
+                            {/* شريط البحث والأقسام */}
+                            <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-100 mb-4 shrink-0 flex flex-col gap-3">
+                                <div className="relative w-full">
+                                    <i className="fa-solid fa-search absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <input 
+                                        type="text" 
+                                        placeholder="ابحث عن صنف بالاسم..." 
+                                        value={searchQuery} 
+                                        onChange={e=>setSearchQuery(e.target.value)} 
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 pr-12 pl-4 focus:ring-2 focus:ring-primary outline-none transition-all font-bold text-sm" 
+                                    />
+                                    {searchQuery && (
+                                        <button onClick={()=>setSearchQuery('')} className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-red-500"><i className="fa-solid fa-times-circle"></i></button>
+                                    )}
+                                </div>
+
+                                <div className="flex gap-2 overflow-x-auto hide-scroll pb-1">
+                                    <button 
+                                        onClick={()=>setActiveCat('all')} 
+                                        className={`px-6 py-2.5 rounded-xl font-black text-sm whitespace-nowrap transition-all shadow-sm border
+                                        ${activeCat === 'all' ? 'bg-dark text-white border-dark' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                                    >
+                                        الكل
+                                    </button>
+                                    {categories.map(cat => (
+                                        <button 
+                                            key={cat.id} 
+                                            onClick={()=>setActiveCat(cat.id)} 
+                                            className={`px-6 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap transition-all shadow-sm border flex items-center gap-2
+                                            ${activeCat === cat.id ? 'bg-primary text-white border-primary' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                                        >
+                                            {cat.icon && <i className={`fa-solid ${cat.icon} opacity-80`}></i>}
+                                            {cat.name}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* شبكة الأصناف */}
+                            <div className="flex-1 overflow-y-auto custom-scrollbar pb-28 md:pb-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+                                    {displayProducts.map(p => (
+                                        <button 
+                                            key={p.id} 
+                                            onClick={()=>addToCart(p)} 
+                                            className="bg-white border border-gray-100 rounded-3xl p-4 flex flex-col items-center justify-center text-center hover:shadow-xl hover:-translate-y-1 hover:border-blue-200 transition-all active:scale-95 group relative overflow-hidden min-h-[160px]"
+                                        >
+                                            <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-gray-50 to-transparent rounded-bl-full group-hover:from-blue-50 transition-colors"></div>
+                                            
+                                            <div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center mb-3 group-hover:bg-primary group-hover:text-white transition-all duration-300 text-gray-400 text-3xl shadow-sm z-10">
+                                                <i className="fa-solid fa-utensils"></i>
+                                            </div>
+                                            
+                                            <h4 className="font-bold text-sm text-gray-800 leading-tight mb-2 flex-1 flex items-center justify-center z-10">{p.name}</h4>
+                                            
+                                            <div className="bg-green-50 w-full text-green-700 py-1.5 rounded-xl font-black text-sm border border-green-100 group-hover:bg-green-500 group-hover:text-white transition-colors z-10 shadow-sm" dir="ltr">
+                                                {formatMoney(p.sellPrice)}
+                                            </div>
+                                        </button>
+                                    ))}
+                                    {displayProducts.length === 0 && (
+                                        <div className="col-span-full py-16 text-center text-gray-400 bg-white rounded-3xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center h-full">
+                                            <i className="fa-solid fa-box-open text-6xl mb-4 opacity-30"></i>
+                                            <p className="font-bold text-lg">لا توجد أصناف.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* السلة - الجانب الأيسر في الديسكتوب */}
+                        <div className="hidden md:block w-[350px] lg:w-[400px] shrink-0 h-full pb-2">
+                            <CartUI />
+                        </div>
+
+                        {/* زر السلة العائم في الموبايل */}
+                        <div className="md:hidden fixed bottom-[70px] left-0 right-0 p-4 bg-gradient-to-t from-white via-white/90 to-transparent z-40 pointer-events-none flex justify-center">
+                            <button 
+                                onClick={()=>setIsMobileCartOpen(true)} 
+                                className="w-full max-w-sm bg-dark text-white font-black text-lg py-4 rounded-2xl shadow-[0_10px_25px_rgba(0,0,0,0.2)] flex justify-between items-center px-6 pointer-events-auto active:scale-95 transition-transform border border-gray-700"
+                            >
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 bg-accent text-dark rounded-full flex items-center justify-center text-sm">
+                                        {cart.reduce((s,i)=>s+i.qty,0)}
+                                    </div>
+                                    <span>مراجعة الطلب</span>
+                                </div>
+                                <span dir="ltr">{formatMoney(cartTotal)}</span>
+                            </button>
+                        </div>
+
+                        {/* مودال السلة للموبايل */}
+                        {isMobileCartOpen && (
+                            <div className="md:hidden fixed inset-0 z-50 bg-dark/80 backdrop-blur-sm flex flex-col justify-end animate-fade-in">
+                                <div className="absolute inset-0" onClick={()=>setIsMobileCartOpen(false)}></div>
+                                <div className="bg-white w-full h-[85vh] rounded-t-3xl flex flex-col relative z-10 animate-slide-up shadow-2xl">
+                                    <div className="w-full flex justify-center pt-3 pb-1 shrink-0" onClick={()=>setIsMobileCartOpen(false)}>
+                                        <div className="w-12 h-1.5 bg-gray-300 rounded-full"></div>
+                                    </div>
+                                    <CartUI />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+
+            // ============================================================================
+            // COMPONENT: YIELD CALCULATOR (القسم الجديد: حاسبة الموارد والإنتاج)
+            // ============================================================================
+            const YieldCalculator = () => {
+                if (!hasPermission('manageMenu')) return <div className="p-10 text-center text-gray-400">صلاحية غير متوفرة.</div>;
+
+                const [selectedMatId, setSelectedMatId] = useState('');
+                const [selectedProdId, setSelectedProdId] = useState('');
+                const [availQty, setAvailQty] = useState('');
+                const [calcResult, setCalcResult] = useState(null);
+
+                const handleCalculate = () => {
+                    setCalcResult(null);
+                    
+                    if (!selectedMatId || !selectedProdId || !availQty) {
+                        return addToast('يرجى تحديد المادة، الصنف، والكمية المتوفرة.', 'warning');
+                    }
+                    
+                    const prod = products.find(p => p.id === selectedProdId);
+                    const mat = materials.find(m => m.id === selectedMatId);
+                    if (!prod || !mat) return;
+
+                    // البحث عن المادة داخل وصفة الصنف المختار
+                    const recipeItem = prod.ingredients?.find(i => i.materialId === selectedMatId);
+                    
+                    if (!recipeItem) {
+                        setCalcResult({ error: `الصنف المختار (${prod.name}) لا يحتوي على (${mat.name}) ضمن مكوناته.` });
+                        return;
+                    }
+
+                    const qtyNum = parseFloat(availQty);
+                    if (isNaN(qtyNum) || qtyNum <= 0) return;
+
+                    // تحويل الكمية المدخلة إلى الوحدة الصغرى (جرام / مل) للحساب
+                    const availBaseQty = qtyNum * getBaseUnitMultiplier(mat.unit);
+                    
+                    // حساب عدد القطع الممكنة والباقي
+                    const portionsPossible = Math.floor(availBaseQty / recipeItem.qty);
+                    const remainingBaseQty = availBaseQty % recipeItem.qty;
+                    const remainingMainQty = remainingBaseQty / getBaseUnitMultiplier(mat.unit);
+
+                    setCalcResult({
+                        success: true,
+                        portions: portionsPossible,
+                        remaining: remainingMainQty,
+                        unitName: getMainUnitName(mat.unit),
+                        prodName: prod.name,
+                        matName: mat.name
+                    });
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in pb-24 md:pb-6 max-w-5xl mx-auto">
+                        <div className="bg-gradient-to-r from-teal-700 to-teal-900 p-8 rounded-3xl shadow-xl text-white relative overflow-hidden">
+                            <i className="fa-solid fa-calculator absolute -right-10 -bottom-10 text-9xl opacity-10"></i>
+                            <h2 className="text-3xl font-black mb-3 relative z-10"><i className="fa-solid fa-scale-balanced text-yellow-400 ml-3"></i>حاسبة الموارد التشغيلية</h2>
+                            <p className="text-teal-100 text-sm max-w-xl relative z-10 leading-relaxed">هذا القسم مخصص لمعرفة كميات الإنتاج الممكنة. أدخل كمية مادة خام (مثلاً: دجاج) لتتعرف على عدد السندوتشات أو الوجبات التي يمكن إنتاجها منها بدقة.</p>
+                        </div>
+
+                        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                                <div>
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">1. المادة الخام المتوفرة</label>
+                                    <select value={selectedMatId} onChange={e=>setSelectedMatId(e.target.value)} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-2 focus:ring-teal-500 outline-none font-bold">
+                                        <option value="">-- اختر المادة --</option>
+                                        {materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">2. الصنف المراد إنتاجه</label>
+                                    <select value={selectedProdId} onChange={e=>setSelectedProdId(e.target.value)} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-2 focus:ring-teal-500 outline-none font-bold">
+                                        <option value="">-- اختر الصنف --</option>
+                                        {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">3. الكمية المراد استخدامها</label>
+                                    <div className="relative">
+                                        <input type="number" step="0.1" min="0.1" value={availQty} onChange={e=>setAvailQty(e.target.value)} placeholder="أدخل الكمية..." className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-2 focus:ring-teal-500 outline-none font-sans" dir="ltr" />
+                                        {selectedMatId && (
+                                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[10px] bg-white border px-2 py-1 rounded font-bold text-gray-500 pointer-events-none">
+                                                {getMainUnitName(materials.find(m=>m.id===selectedMatId)?.unit)}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button onClick={handleCalculate} className="w-full bg-teal-600 hover:bg-teal-700 text-white py-4 rounded-2xl font-black text-lg shadow-lg hover:-translate-y-1 transition-transform flex items-center justify-center gap-3">
+                                <i className="fa-solid fa-gears"></i> تحليل الإنتاج والاستخراج
+                            </button>
+                        </div>
+
+                        {calcResult && (
+                            <div className={`p-8 rounded-3xl border-2 animate-slide-up shadow-lg relative overflow-hidden
+                                ${calcResult.error ? 'bg-red-50 border-red-200' : 'bg-white border-teal-100'}`}
+                            >
+                                {calcResult.error ? (
+                                    <div className="text-center text-red-600">
+                                        <i className="fa-solid fa-triangle-exclamation text-5xl mb-4 opacity-80"></i>
+                                        <p className="font-bold text-lg">{calcResult.error}</p>
+                                    </div>
+                                ) : (
+                                    <div className="text-center">
+                                        <div className="absolute top-0 right-0 w-32 h-32 bg-teal-50 rounded-bl-full -z-10"></div>
+                                        <div className="absolute bottom-0 left-0 w-24 h-24 bg-green-50 rounded-tr-full -z-10"></div>
+                                        
+                                        <p className="text-gray-500 font-bold mb-4 text-sm bg-gray-50 inline-block px-4 py-1.5 rounded-full border">
+                                            بناءً على كمية ({availQty} {calcResult.unitName}) من [{calcResult.matName}]
+                                        </p>
+                                        
+                                        <h4 className="text-xl font-bold text-dark mb-2">يمكنك تحضير:</h4>
+                                        <div className="text-7xl font-black text-teal-600 mb-6 drop-shadow-sm flex items-center justify-center gap-4">
+                                            {calcResult.portions} <span className="text-2xl text-gray-400">سندوتش / طلب</span>
+                                        </div>
+                                        
+                                        <div className="inline-flex items-center gap-3 bg-teal-50 border border-teal-100 px-6 py-3 rounded-2xl text-sm">
+                                            <i className="fa-solid fa-scale-unbalanced text-teal-600 text-lg"></i>
+                                            <span className="font-bold text-gray-700">الكمية المهدرة أو المتبقية:</span>
+                                            <span className="font-black text-dark text-lg" dir="ltr">{calcResult.remaining.toFixed(3)} {calcResult.unitName}</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+
+            // ============================================================================
+            // COMPONENT: SESSIONS (مسودة إغلاق الجلسة المتقدمة)
+            // ============================================================================
+            const SessionsManager = () => {
+                if (!hasPermission('manageSessions')) return <div className="p-10 text-center text-gray-400">صلاحية غير متوفرة لإدارة الورديات.</div>;
+                
+                const [viewSessionData, setViewSessionData] = useState(null); 
+
+                const handleOpenSession = () => {
+                    if (activeSession) return addToast('يوجد وردية مفتوحة بالفعل. يرجى إغلاقها أولاً.', 'error');
+                    
+                    // أخذ لقطة لأرصدة المخزون والتكلفة في بداية الوردية
+                    const startBalances = materials.map(m => ({ 
+                        id: m.id, name: m.name, qtyInBase: m.currentStock, unit: m.unit, costPerBaseUnit: getMaterialActualCostBase(m) 
+                    }));
+                    
+                    const newSession = { 
+                        id: `SHF_${generateId().toUpperCase()}`, 
+                        startTime: new Date().toISOString(), 
+                        openedById: currentUser.id, 
+                        openedByName: currentUser.name, 
+                        startBalances: startBalances, 
+                        receipts: [], 
+                        totalSales: 0 
+                    };
+                    
+                    setActiveSession(newSession);
+                    addToast('تم فتح الوردية والمزامنة بنجاح.', 'success');
+                };
+
+                const handleCloseSession = () => {
+                    if (!activeSession) return;
+                    
+                    showConfirm('تأكيد إغلاق الوردية', 'هل أنت متأكد من إغلاق الوردية؟ سيتم إصدار تقرير المسودة الشامل وترحيل البيانات.', () => {
+                        let sessionTotalCost = 0;
+                        let consumedMaterials = {}; 
+
+                        // حساب الاستهلاك الفعلي والتكلفة
+                        activeSession.receipts.forEach(receipt => {
+                            receipt.items.forEach(soldItem => {
+                                soldItem.ingredients.forEach(ing => {
+                                    const baseQtyConsumed = ing.qty * soldItem.qty;
+                                    consumedMaterials[ing.materialId] = (consumedMaterials[ing.materialId] || 0) + baseQtyConsumed;
+                                    
+                                    const matStartSnapshot = activeSession.startBalances.find(m => m.id === ing.materialId);
+                                    const costRate = matStartSnapshot ? matStartSnapshot.costPerBaseUnit : 0;
+                                    sessionTotalCost += (baseQtyConsumed * costRate);
+                                });
+                            });
+                        });
+
+                        // لقطة نهاية الوردية
+                        const endBalances = materials.map(m => ({ id: m.id, name: m.name, qtyInBase: m.currentStock, unit: m.unit }));
+                        
+                        const closedSessionRecord = { 
+                            ...activeSession, 
+                            endTime: new Date().toISOString(), 
+                            closedById: currentUser.id, 
+                            closedByName: currentUser.name, 
+                            endBalances: endBalances, 
+                            consumedMaterials: consumedMaterials, 
+                            totalCost: sessionTotalCost, 
+                            netProfit: activeSession.totalSales - sessionTotalCost, 
+                            status: 'closed' 
+                        };
+
+                        setSessionsHistory(prev => [closedSessionRecord, ...prev]);
+                        setActiveSession(null);
+                        
+                        // عرض التقرير فوراً بعد الإغلاق
+                        setViewSessionData(closedSessionRecord);
+                        addToast('تم إغلاق الوردية وإعداد تقرير الجرد (المسودة).', 'success');
+                    }, true);
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in pb-24 md:pb-6">
+                        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-5">
+                            <div>
+                                <h2 className="text-2xl font-black text-dark flex items-center gap-2"><i className="fa-solid fa-clock-rotate-left text-secondary"></i> إدارة الورديات (نهاية اليوم)</h2>
+                                <p className="text-gray-500 text-sm mt-1">يجب فتح جلسة عمل للكاشير. عند الإغلاق سيتم جرد المخزون وحساب الأرباح.</p>
+                            </div>
+                            <div className="w-full md:w-auto">
+                                {activeSession ? (
+                                    <button onClick={handleCloseSession} className="w-full md:w-auto bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-xl font-black shadow-lg transition-all animate-pulse-slow flex items-center justify-center gap-2">
+                                        <i className="fa-solid fa-lock"></i> إغلاق الوردية / إصدار المسودة
+                                    </button>
+                                ) : (
+                                    <button onClick={handleOpenSession} className="w-full md:w-auto bg-success hover:bg-emerald-600 text-white px-8 py-4 rounded-xl font-black shadow-lg transition-all flex items-center justify-center gap-2">
+                                        <i className="fa-solid fa-play"></i> فتح وردية عمل جديدة
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {activeSession && (
+                            <div className="bg-gradient-to-br from-primary to-blue-900 rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
+                                <i className="fa-solid fa-bolt absolute -left-10 -bottom-10 text-9xl opacity-5 text-accent"></i>
+                                <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
+                                    <h3 className="font-black text-xl flex items-center gap-2"><span className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></span> الوردية النشطة</h3>
+                                    <span className="bg-white/10 px-3 py-1 rounded-lg text-sm font-mono">{activeSession.id}</span>
+                                </div>
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 relative z-10">
+                                    <div className="bg-white/5 p-5 rounded-2xl backdrop-blur-md">
+                                        <p className="text-xs text-blue-200 font-bold mb-1">وقت الفتح</p>
+                                        <p className="font-black text-lg" dir="ltr">{new Date(activeSession.startTime).toLocaleTimeString('ar-LY', {hour: '2-digit', minute:'2-digit'})}</p>
+                                    </div>
+                                    <div className="bg-white/5 p-5 rounded-2xl backdrop-blur-md">
+                                        <p className="text-xs text-purple-200 font-bold mb-1">الكاشير</p>
+                                        <p className="font-black text-lg truncate">{activeSession.openedByName}</p>
+                                    </div>
+                                    <div className="bg-white/5 p-5 rounded-2xl backdrop-blur-md">
+                                        <p className="text-xs text-orange-200 font-bold mb-1">الطلبات المباعة</p>
+                                        <p className="font-black text-2xl">{activeSession.receipts.length}</p>
+                                    </div>
+                                    <div className="bg-gradient-to-tr from-accent to-yellow-500 p-5 rounded-2xl text-dark">
+                                        <p className="text-xs font-black mb-1 opacity-80">إجمالي المبيعات المؤقت</p>
+                                        <p className="font-black text-3xl tracking-tight truncate">{formatMoney(activeSession.totalSales)}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div className="p-5 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                                <h3 className="font-bold text-gray-700">سجل المسودات (الورديات المغلقة)</h3>
+                            </div>
+                            <div className="overflow-x-auto custom-scrollbar">
+                                <table className="w-full text-right whitespace-nowrap">
+                                    <thead className="bg-white text-gray-500 text-sm border-b border-gray-200">
+                                        <tr>
+                                            <th className="p-4 font-bold">التاريخ / رقم الوردية</th>
+                                            <th className="p-4 font-bold">المسؤول</th>
+                                            <th className="p-4 font-bold text-center">المبيعات</th>
+                                            <th className="p-4 font-bold text-center">تكلفة المخزون</th>
+                                            <th className="p-4 font-bold text-center">الربح الصافي</th>
+                                            <th className="p-4 font-bold text-center">عرض المسودة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100 text-sm">
+                                        {sessionsHistory.map(session => (
+                                            <tr key={session.id} className="hover:bg-blue-50/50 transition-colors">
+                                                <td className="p-4">
+                                                    <div className="font-bold text-dark">{new Date(session.endTime).toLocaleDateString('ar-LY')}</div>
+                                                    <div className="text-xs text-gray-400 mt-1 font-mono">{session.id}</div>
+                                                </td>
+                                                <td className="p-4 font-bold text-gray-700">{session.closedByName || session.openedByName}</td>
+                                                <td className="p-4 text-center font-black text-gray-800">{formatMoney(session.totalSales)}</td>
+                                                <td className="p-4 text-center font-bold text-red-500">{formatMoney(session.totalCost)}</td>
+                                                <td className="p-4 text-center"><span className="bg-green-50 text-green-700 px-3 py-1.5 rounded-lg font-black">{formatMoney(session.netProfit)}</span></td>
+                                                <td className="p-4 text-center">
+                                                    <button onClick={()=>setViewSessionData(session)} className="text-primary bg-blue-50 hover:bg-primary hover:text-white w-10 h-10 rounded-xl transition-colors shadow-sm flex items-center justify-center mx-auto"><i className="fa-solid fa-file-lines text-lg"></i></button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {sessionsHistory.length === 0 && (
+                                            <tr><td colSpan="6" className="p-10 text-center text-gray-400 font-bold">لا توجد مسودات لورديات سابقة.</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* نافذة تقرير المسودة الشامل القابل للطباعة */}
+                        <Modal isOpen={!!viewSessionData} title="مسودة التقرير المالي والجرد" icon="fa-file-invoice" widthClass="max-w-4xl" onClose={()=>setViewSessionData(null)} isPrintable={true}>
+                            {viewSessionData && (
+                                <div className="space-y-8 font-cairo">
+                                    <div className="text-center border-b pb-4">
+                                        <h2 className="text-2xl font-black text-dark">{settings.systemName}</h2>
+                                        <p className="text-gray-500 font-bold mt-1">تقرير الإغلاق والجرد الشامل</p>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-2xl border text-sm">
+                                        <div><span className="block text-gray-500 mb-1">رقم الوردية</span><strong className="font-mono">{viewSessionData.id}</strong></div>
+                                        <div><span className="block text-gray-500 mb-1">الكاشير المسؤول</span><strong>{viewSessionData.closedByName}</strong></div>
+                                        <div><span className="block text-gray-500 mb-1">وقت البدء</span><strong dir="ltr">{new Date(viewSessionData.startTime).toLocaleTimeString('ar-LY')}</strong></div>
+                                        <div><span className="block text-gray-500 mb-1">وقت الإغلاق</span><strong dir="ltr">{new Date(viewSessionData.endTime).toLocaleTimeString('ar-LY')}</strong></div>
+                                    </div>
+
+                                    <div className="flex flex-col md:flex-row bg-dark text-white rounded-2xl overflow-hidden shadow-inner pdf-avoid-break">
+                                        <div className="flex-1 p-5 text-center border-b md:border-b-0 md:border-l border-gray-700"><p className="text-sm text-gray-400 mb-1">إجمالي المبيعات</p><p className="font-black text-2xl text-green-400">{formatMoney(viewSessionData.totalSales)}</p></div>
+                                        <div className="flex-1 p-5 text-center border-b md:border-b-0 md:border-l border-gray-700"><p className="text-sm text-gray-400 mb-1">تكلفة البضاعة المباعة</p><p className="font-black text-2xl text-red-400">{formatMoney(viewSessionData.totalCost)}</p></div>
+                                        <div className="flex-1 p-5 text-center bg-primary"><p className="text-sm text-blue-200 mb-1">صافي الربح الفعلي</p><p className="font-black text-3xl">{formatMoney(viewSessionData.netProfit)}</p></div>
+                                    </div>
+
+                                    <div className="pdf-avoid-break">
+                                        <h4 className="font-black text-lg text-dark mb-4 flex items-center gap-2 border-b pb-2"><i className="fa-solid fa-boxes-stacked text-primary"></i> المواد المتبقية والجرد</h4>
+                                        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+                                            <table className="w-full text-right text-sm">
+                                                <thead className="bg-gray-100 text-gray-600 border-b">
+                                                    <tr>
+                                                        <th className="p-3 font-bold">اسم المادة</th>
+                                                        <th className="p-3 font-bold text-center">رصيد الافتتاح</th>
+                                                        <th className="p-3 font-bold text-center">المستهلك بالوصفات</th>
+                                                        <th className="p-3 font-bold text-center">الرصيد المتبقي (النهاية)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-gray-100">
+                                                    {viewSessionData.startBalances.map(startMat => {
+                                                        const endMat = viewSessionData.endBalances.find(m => m.id === startMat.id) || { qtyInBase: 0 };
+                                                        const consumed = viewSessionData.consumedMaterials[startMat.id] || 0;
+                                                        
+                                                        const startMain = startMat.qtyInBase / getBaseUnitMultiplier(startMat.unit);
+                                                        const endMain = endMat.qtyInBase / getBaseUnitMultiplier(startMat.unit);
+                                                        const consumedMain = consumed / getBaseUnitMultiplier(startMat.unit);
+
+                                                        // إخفاء المواد التي لم تتحرك وليس لها رصيد
+                                                        if (startMain === 0 && endMain === 0 && consumedMain === 0) return null;
+
+                                                        return (
+                                                            <tr key={startMat.id} className="hover:bg-gray-50">
+                                                                <td className="p-3 font-bold text-gray-800">{startMat.name}</td>
+                                                                <td className="p-3 text-center text-gray-500" dir="ltr">{startMain.toFixed(2)}</td>
+                                                                <td className="p-3 text-center font-bold text-red-500" dir="ltr">{consumedMain > 0 ? `-${consumedMain.toFixed(2)}` : '0.00'}</td>
+                                                                <td className="p-3 text-center font-black text-primary bg-blue-50/50" dir="ltr">{endMain.toFixed(2)} <span className="text-[10px] font-normal">{getMainUnitName(startMat.unit)}</span></td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </Modal>
+                    </div>
+                );
+            };
+
+
+            // ============================================================================
+            // COMPONENT: INVENTORY MANAGEMENT
+            // ============================================================================
+            const InventoryManager = () => {
+                if (!hasPermission('manageInventory')) return <div className="p-10 text-center text-gray-400">صلاحية غير متوفرة لإدارة المخزون.</div>;
+
+                const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+                const [editModal, setEditModal] = useState({ isOpen: false, data: null, mode: 'edit' });
+                const [form, setForm] = useState({ name: '', totalQty: '', unit: 'kg', totalCost: '', wastePercent: '' });
+
+                const handleAddNew = (e) => {
+                    e.preventDefault();
+                    const qty = parseFloat(form.totalQty);
+                    const cost = parseFloat(form.totalCost);
+                    if(!form.name || isNaN(qty) || isNaN(cost)) return addToast('يرجى تعبئة الحقول بشكل صحيح', 'error');
+                    
+                    const newMat = { id: generateId(), name: form.name, totalQty: qty, unit: form.unit, totalCost: cost, wastePercent: parseFloat(form.wastePercent) || 0 };
+                    newMat.currentStock = qty * getBaseUnitMultiplier(newMat.unit);
+                    
+                    setMaterials(prev => [newMat, ...prev]);
+                    setForm({ name: '', totalQty: '', unit: 'kg', totalCost: '', wastePercent: '' });
+                    setIsAddModalOpen(false);
+                    addToast('تمت الإضافة للمخزن السحابي', 'success');
+                };
+
+                const handleEditSubmit = (e) => {
+                    e.preventDefault();
+                    const { mode, data } = editModal;
+                    
+                    setMaterials(prev => {
+                        let updated = [...prev];
+                        const idx = updated.findIndex(m => m.id === data.id);
+                        if(idx === -1) return prev;
+
+                        if (mode === 'edit') {
+                            updated[idx] = { ...updated[idx], name: data.name, wastePercent: parseFloat(data.wastePercent) || 0 };
+                            addToast('تم تحديث البيانات', 'success');
+                        } 
+                        else if (mode === 'addStock') {
+                            const addedQty = parseFloat(data.addedQty); 
+                            const addedCost = parseFloat(data.addedCost);
+                            if(isNaN(addedQty) || isNaN(addedCost) || addedQty <= 0) return prev;
+
+                            const mat = updated[idx];
+                            updated[idx] = { ...mat, totalQty: mat.totalQty + addedQty, totalCost: mat.totalCost + addedCost, currentStock: mat.currentStock + (addedQty * getBaseUnitMultiplier(mat.unit)) };
+                            addToast('تم التوريد والمزامنة آلياً', 'success');
+                        }
+                        return updated;
+                    });
+                    setEditModal({ isOpen: false, data: null, mode: 'edit' });
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in pb-24 md:pb-6">
+                        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h2 className="text-2xl font-black text-dark flex items-center gap-2"><i className="fa-solid fa-boxes-stacked text-secondary"></i> إدارة المخزون</h2>
+                                <p className="text-gray-500 text-sm mt-1">المواد هنا تخصم آلياً مع كل عملية بيع في الكاشير.</p>
+                            </div>
+                            <button onClick={() => setIsAddModalOpen(true)} className="bg-primary hover:bg-blue-800 text-white px-6 py-3 rounded-xl font-black shadow-lg flex items-center gap-2"><i className="fa-solid fa-plus"></i> إضافة مادة جديدة</button>
+                        </div>
+                        
+                        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div className="overflow-x-auto custom-scrollbar min-h-[300px]">
+                                <table className="w-full text-right whitespace-nowrap">
+                                    <thead className="bg-gray-50 text-gray-500 text-sm border-b border-gray-200">
+                                        <tr>
+                                            <th className="p-5 font-bold">اسم المادة والتفاصيل</th>
+                                            <th className="p-5 font-bold text-center">الرصيد الفعلي الحالي</th>
+                                            <th className="p-5 font-bold text-center">متوسط التكلفة</th>
+                                            <th className="p-5 font-bold text-center">إجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                        {materials.map(m => {
+                                            const actualCostBase = getMaterialActualCostBase(m);
+                                            const currentStockMain = m.currentStock / getBaseUnitMultiplier(m.unit);
+                                            const isLow = currentStockMain <= (m.totalQty * 0.2);
+                                            return (
+                                                <tr key={m.id} className="hover:bg-blue-50/30 transition-colors group">
+                                                    <td className="p-5">
+                                                        <div className="font-black text-dark text-base">{m.name}</div>
+                                                        <div className="flex items-center gap-2 mt-1.5">
+                                                            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-md font-bold">القياس: {getMainUnitName(m.unit)}</span>
+                                                            {m.wastePercent > 0 && <span className="text-[10px] bg-orange-100 text-orange-700 px-2 py-1 rounded-md font-black">هدر {m.wastePercent}%</span>}
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-5 text-center">
+                                                        <div className={`inline-flex flex-col items-center justify-center min-w-[80px] p-2 rounded-2xl border-2 ${isLow ? 'bg-red-50 text-red-600 border-red-200 shadow-sm' : 'bg-green-50 text-green-700 border-green-200'}`}>
+                                                            <span className="font-black text-xl leading-none" dir="ltr">{currentStockMain.toFixed(2)}</span>
+                                                            <span className="text-[11px] font-bold mt-1 opacity-80">{getMainUnitName(m.unit)}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-5 text-center">
+                                                        <div className="font-black text-primary text-lg">{formatMoney(actualCostBase * getBaseUnitMultiplier(m.unit))}</div>
+                                                    </td>
+                                                    <td className="p-5 text-center">
+                                                        <div className="flex items-center justify-center gap-2">
+                                                            <button onClick={() => setEditModal({isOpen: true, mode: 'addStock', data: {...m, addedQty: '', addedCost: ''}})} className="w-10 h-10 rounded-xl bg-green-50 text-green-600 hover:bg-green-500 hover:text-white transition-colors shadow-sm"><i className="fa-solid fa-truck-ramp-box"></i></button>
+                                                            <button onClick={() => setEditModal({isOpen: true, mode: 'edit', data: {...m}})} className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors shadow-sm"><i className="fa-solid fa-pen"></i></button>
+                                                            <button onClick={() => showConfirm('تأكيد الحذف', 'هل أنت متأكد من الحذف؟', () => setMaterials(prev => prev.filter(x => x.id !== m.id)), true)} className="w-10 h-10 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-colors shadow-sm"><i className="fa-solid fa-trash"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )
+                                        })}
+                                        {materials.length === 0 && (
+                                            <tr><td colSpan="4" className="p-16 text-center text-gray-400 font-bold">المخزن فارغ حالياً.</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Modals for Add/Edit Inventory are similar to logic */}
+                        <Modal isOpen={isAddModalOpen} title="إضافة مادة خام جديدة" icon="fa-box-open" onClose={() => setIsAddModalOpen(false)}>
+                            <form onSubmit={handleAddNew} className="space-y-5">
+                                <div><label className="block text-sm font-bold text-gray-700 mb-2">اسم المادة</label><input required type="text" value={form.name} onChange={e=>setForm({...form, name: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none" /></div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><label className="block text-sm font-bold text-gray-700 mb-2">وحدة القياس</label><select value={form.unit} onChange={e=>setForm({...form, unit: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none font-bold"><option value="kg">بالوزن (كيلوجرام)</option><option value="l">بالسعة (لتر)</option><option value="pcs">بالعدد (قطعة)</option></select></div>
+                                    <div><label className="block text-sm font-bold text-gray-700 mb-2">الكمية</label><input required type="number" step="0.01" min="0.01" value={form.totalQty} onChange={e=>setForm({...form, totalQty: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none" dir="ltr" /></div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><label className="block text-sm font-bold text-gray-700 mb-2">التكلفة الإجمالية</label><input required type="number" step="0.01" min="0" value={form.totalCost} onChange={e=>setForm({...form, totalCost: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none" dir="ltr"/></div>
+                                    <div><label className="block text-sm font-bold text-gray-700 mb-2">نسبة الهدر %</label><input type="number" step="0.1" min="0" max="99" value={form.wastePercent} onChange={e=>setForm({...form, wastePercent: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none" dir="ltr"/></div>
+                                </div>
+                                <button type="submit" className="w-full bg-primary text-white font-black text-lg py-4 rounded-2xl shadow-lg mt-6">حفظ ومزامنة</button>
+                            </form>
+                        </Modal>
+
+                        {editModal.isOpen && (
+                            <Modal isOpen={true} title={editModal.mode === 'edit' ? `تعديل المادة` : `توريد كمية`} icon={editModal.mode === 'edit' ? 'fa-pen' : 'fa-truck-fast'} onClose={() => setEditModal({isOpen:false, data:null, mode:'edit'})}>
+                                <form onSubmit={handleEditSubmit} className="space-y-5">
+                                    {editModal.mode === 'edit' ? (
+                                        <>
+                                            <div><label className="block text-sm font-bold text-gray-700 mb-2">اسم المادة</label><input required type="text" value={editModal.data.name} onChange={e=>setEditModal({ ...editModal, data: { ...editModal.data, name: e.target.value }})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none" /></div>
+                                            <div><label className="block text-sm font-bold text-gray-700 mb-2">نسبة الهدر (%)</label><input required type="number" step="0.1" value={editModal.data.wastePercent} onChange={e=>setEditModal({ ...editModal, data: { ...editModal.data, wastePercent: e.target.value }})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none" dir="ltr" /></div>
+                                        </>
+                                    ) : (
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div><label className="block text-sm font-bold text-gray-700 mb-2">الكمية الموردة</label><input required type="number" step="0.01" min="0.01" value={editModal.data.addedQty} onChange={e=>setEditModal({ ...editModal, data: { ...editModal.data, addedQty: e.target.value }})} className="w-full bg-white border border-gray-300 p-4 rounded-2xl focus:ring-primary outline-none" dir="ltr" /></div>
+                                            <div><label className="block text-sm font-bold text-gray-700 mb-2">التكلفة ({settings.currency})</label><input required type="number" step="0.01" min="0" value={editModal.data.addedCost} onChange={e=>setEditModal({ ...editModal, data: { ...editModal.data, addedCost: e.target.value }})} className="w-full bg-white border border-gray-300 p-4 rounded-2xl focus:ring-primary outline-none" dir="ltr"/></div>
+                                        </div>
+                                    )}
+                                    <button type="submit" className="w-full bg-primary text-white font-black text-lg py-4 rounded-2xl shadow-lg mt-6">مزامنة التعديلات سحابياً</button>
+                                </form>
+                            </Modal>
+                        )}
+                    </div>
+                );
+            };
+
+
+            // ============================================================================
+            // COMPONENT: MENU MANAGER
+            // ============================================================================
+            const MenuManager = () => {
+                if (!hasPermission('manageMenu')) return <div className="p-10 text-center text-gray-400">صلاحية غير متوفرة لإدارة المنيو.</div>;
+                const [productModal, setProductModal] = useState({ isOpen: false, data: null });
+                
+                const ProductEditor = ({ initialData, onClose }) => {
+                    const [form, setForm] = useState(initialData || { id: '', name: '', categoryId: categories[0]?.id || '', sellPrice: '', ingredients: [] });
+                    const [ingMaterialId, setIngMaterialId] = useState('');
+                    const [ingQty, setIngQty] = useState('');
+
+                    const currentCost = calculateProductCost(form, materials);
+                    const profit = form.sellPrice ? parseFloat(form.sellPrice) - currentCost : 0;
+
+                    const handleAddIngredient = () => {
+                        if (!ingMaterialId || !ingQty) return;
+                        let updatedIngs = [...form.ingredients];
+                        const existingIdx = updatedIngs.findIndex(i => i.materialId === ingMaterialId);
+                        if(existingIdx >= 0) updatedIngs[existingIdx].qty += parseFloat(ingQty);
+                        else updatedIngs.push({ materialId: ingMaterialId, qty: parseFloat(ingQty) });
+                        setForm({ ...form, ingredients: updatedIngs });
+                        setIngMaterialId(''); setIngQty('');
+                    };
+
+                    const handleSave = () => {
+                        if (!form.name || !form.sellPrice || !form.categoryId) return addToast('يرجى إكمال البيانات', 'error');
+                        if (form.id) setProducts(prev => prev.map(p => p.id === form.id ? form : p));
+                        else setProducts(prev => [{ ...form, id: generateId() }, ...prev]);
+                        addToast('تم الحفظ والمزامنة', 'success');
+                        onClose();
+                    };
+
+                    return (
+                        <div className="flex flex-col h-full space-y-5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="sm:col-span-2"><label className="block text-sm font-bold text-gray-700 mb-2">اسم الصنف</label><input required type="text" value={form.name} onChange={e=>setForm({...form, name: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none font-bold" /></div>
+                                <div><label className="block text-sm font-bold text-gray-700 mb-2">القسم</label><select value={form.categoryId} onChange={e=>setForm({...form, categoryId: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none font-bold">{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+                                <div><label className="block text-sm font-bold text-gray-700 mb-2">سعر البيع</label><input required type="number" step="0.5" min="0" value={form.sellPrice} onChange={e=>setForm({...form, sellPrice: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-2xl focus:ring-primary outline-none font-black text-primary" dir="ltr" /></div>
+                            </div>
+                            
+                            <div className="border border-gray-200 rounded-3xl overflow-hidden mt-2">
+                                <div className="bg-gray-50 p-4 border-b border-gray-200"><h3 className="font-black text-dark text-sm"><i className="fa-solid fa-blender text-accent"></i> الوصفة (تخصم من المخزن)</h3></div>
+                                <div className="p-4 bg-white space-y-4">
+                                    <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                                        <select value={ingMaterialId} onChange={e=>setIngMaterialId(e.target.value)} className="flex-[2] min-w-[150px] bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none"><option value="">-- حدد المادة --</option>{materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+                                        <input type="number" step="0.1" min="0" placeholder="الكمية" value={ingQty} onChange={e=>setIngQty(e.target.value)} className="flex-1 min-w-[100px] bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none" dir="ltr"/>
+                                        <button type="button" onClick={handleAddIngredient} className="bg-dark text-white w-12 h-12 rounded-xl flex items-center justify-center"><i className="fa-solid fa-plus"></i></button>
+                                    </div>
+                                    <div className="bg-gray-50 border border-gray-100 rounded-xl p-2 space-y-1.5 max-h-[150px] overflow-y-auto">
+                                        {form.ingredients.map((ing, idx) => {
+                                            const mat = materials.find(m => m.id === ing.materialId);
+                                            if(!mat) return null;
+                                            return (
+                                                <div key={idx} className="flex justify-between items-center bg-white p-2.5 rounded-lg border shadow-sm">
+                                                    <span className="font-bold text-sm text-gray-700">{mat.name}</span>
+                                                    <div className="flex items-center gap-3"><span className="bg-blue-50 text-primary px-2 py-1 rounded text-xs font-black">{ing.qty}</span><button type="button" onClick={()=>{const n=[...form.ingredients]; n.splice(idx,1); setForm({...form, ingredients:n})}} className="text-red-400"><i className="fa-solid fa-trash-can"></i></button></div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                            <button onClick={handleSave} className="w-full bg-primary text-white font-black text-lg py-4 rounded-2xl shadow-xl mt-4">حفظ في السحابة</button>
+                        </div>
+                    );
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in pb-24 md:pb-6">
+                        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex justify-between items-center gap-4">
+                            <div><h2 className="text-2xl font-black text-dark"><i className="fa-solid fa-book-open-reader text-secondary"></i> المنيو والوصفات</h2></div>
+                            <button onClick={() => setProductModal({isOpen: true, data: null})} className="bg-primary text-white px-6 py-3 rounded-xl font-black shadow-lg">إضافة صنف</button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            {products.map(p => {
+                                const cost = calculateProductCost(p, materials);
+                                return (
+                                    <div key={p.id} className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm relative group">
+                                        <div className="absolute top-4 left-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button onClick={()=>setProductModal({isOpen: true, data: p})} className="w-8 h-8 bg-blue-50 text-blue-600 rounded-lg"><i className="fa-solid fa-pen"></i></button>
+                                            <button onClick={()=>showConfirm('حذف', `حذف ${p.name}؟`, ()=>setProducts(prev=>prev.filter(x=>x.id!==p.id)), true)} className="w-8 h-8 bg-red-50 text-red-500 rounded-lg"><i className="fa-solid fa-trash"></i></button>
+                                        </div>
+                                        <h4 className="font-black text-lg text-dark mb-1">{p.name}</h4>
+                                        <div className="mt-5 bg-gray-50 rounded-2xl p-3 flex flex-col gap-2">
+                                            <div className="flex justify-between text-sm"><span className="font-bold text-gray-500">سعر البيع:</span><span className="font-black text-primary">{formatMoney(p.sellPrice)}</span></div>
+                                            <div className="flex justify-between text-sm border-t pt-2"><span className="font-bold text-gray-500">التكلفة:</span><span className="font-black text-red-500">{cost.toFixed(2)}</span></div>
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                        <Modal isOpen={productModal.isOpen} title="إعداد الصنف" icon="fa-burger" widthClass="max-w-xl" onClose={() => setProductModal({isOpen:false, data:null})}><ProductEditor initialData={productModal.data} onClose={() => setProductModal({isOpen:false, data:null})} /></Modal>
+                    </div>
+                );
+            };
+
+
+            // ============================================================================
+            // COMPONENT: SETTINGS & EMPLOYEES (SUPER ADMIN)
+            // ============================================================================
+            const SettingsManager = () => {
+                if (currentUser.role !== 'owner') return <div className="p-10 text-center text-gray-400">هذه الصفحة خاصة بالمالك (Super Admin) فقط.</div>;
+
+                const [systemForm, setSystemForm] = useState(settings);
+                const [empForm, setEmpForm] = useState({ 
+                    id: '', name: '', email: '', password: '', role: 'staff', isActive: true, 
+                    permissions: { viewDashboard: true, managePos: true, manageSessions: false, manageInventory: false, manageMenu: false, viewReports: false }
+                });
+
+                const saveSystemSettings = (e) => { e.preventDefault(); setSettings(systemForm); addToast('تم حفظ الإعدادات في السحابة', 'success'); };
+                
+                const saveEmployee = (e) => {
+                    e.preventDefault();
+                    if(!empForm.name || !empForm.email || !empForm.password) return;
+                    if (empForm.id) setEmployees(prev => prev.map(emp => emp.id === empForm.id ? empForm : emp));
+                    else setEmployees(prev => [...prev, { ...empForm, id: generateId() }]);
+                    setEmpForm({ id: '', name: '', email: '', password: '', role: 'staff', isActive: true, permissions: { viewDashboard: true, managePos: true, manageSessions: false, manageInventory: false, manageMenu: false, viewReports: false }});
+                    addToast('تمت المزامنة بنجاح', 'success');
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in pb-24 md:pb-6 max-w-7xl mx-auto">
+                        <div className="bg-gradient-to-r from-gray-800 to-dark p-8 rounded-3xl shadow-lg text-white">
+                            <h2 className="text-3xl font-black mb-2 flex items-center gap-3"><i className="fa-solid fa-cogs text-gray-400"></i> لوحة تحكم المالك </h2>
+                            <p className="text-green-400 text-sm font-bold"><i className="fa-solid fa-cloud-check"></i> يتم حفظ الإعدادات والموظفين في الفايربيس للعمل من أي جهاز.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            {/* إعدادات المطعم */}
+                            <form onSubmit={saveSystemSettings} className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100 space-y-5">
+                                <h3 className="font-black text-lg text-primary border-b pb-3">الإعدادات العامة</h3>
+                                <div><label className="block text-sm font-bold text-gray-700 mb-2">اسم المطعم</label><input required type="text" value={systemForm.systemName} onChange={e=>setSystemForm({...systemForm, systemName: e.target.value})} className="w-full bg-gray-50 border border-gray-200 p-4 rounded-xl focus:ring-primary outline-none" /></div>
+                                
+                                <div className="p-4 bg-red-50 border border-red-100 rounded-2xl mt-4">
+                                    <h4 className="font-bold text-red-800 text-sm mb-3">بيانات الدخول لحساب المالك (Super Admin)</h4>
+                                    <div className="flex flex-col gap-3">
+                                        <input required type="email" value={systemForm.ownerEmail} onChange={e=>setSystemForm({...systemForm, ownerEmail: e.target.value})} className="w-full bg-white border border-red-200 p-3 rounded-lg text-sm" dir="ltr" />
+                                        <input required type="text" value={systemForm.ownerPass} onChange={e=>setSystemForm({...systemForm, ownerPass: e.target.value})} className="w-full bg-white border border-red-200 p-3 rounded-lg text-sm" dir="ltr" />
+                                    </div>
+                                </div>
+                                <button type="submit" className="w-full bg-dark text-white py-4 rounded-xl font-black transition-colors mt-2">حفظ الإعدادات سحابياً</button>
+                            </form>
+
+                            {/* إضافة موظف جديد / تحديد الصلاحيات */}
+                            <form onSubmit={saveEmployee} className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100 space-y-5">
+                                <h3 className="font-black text-lg text-primary border-b pb-3">{empForm.id ? 'تعديل موظف' : 'إضافة موظف جديد'}</h3>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="col-span-2"><input required type="text" placeholder="اسم الموظف" value={empForm.name} onChange={e=>setEmpForm({...empForm, name:e.target.value})} className="w-full bg-gray-50 border p-4 rounded-xl focus:ring-primary outline-none font-bold"/></div>
+                                    <input required type="email" placeholder="البريد الإلكتروني (للدخول)" value={empForm.email} onChange={e=>setEmpForm({...empForm, email:e.target.value})} className="w-full bg-gray-50 border p-4 rounded-xl focus:ring-primary outline-none" dir="ltr"/>
+                                    <input required type="text" placeholder="الرقم السري" value={empForm.password} onChange={e=>setEmpForm({...empForm, password:e.target.value})} className="w-full bg-gray-50 border p-4 rounded-xl focus:ring-primary outline-none" dir="ltr"/>
+                                </div>
+                                <div className="p-5 border border-gray-200 rounded-2xl bg-gray-50">
+                                    <p className="font-black text-sm text-dark mb-4">تحديد الصلاحيات بدقة:</p>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {[
+                                            {id: 'managePos', label: 'البيع (كاشير)'}, 
+                                            {id: 'manageSessions', label: 'إغلاق الورديات'}, 
+                                            {id: 'manageInventory', label: 'إدارة المخزن'}, 
+                                            {id: 'manageMenu', label: 'إدارة المنيو والوصفات'}, 
+                                            {id: 'viewDashboard', label: 'رؤية الإحصائيات'}, 
+                                            {id: 'viewReports', label: 'إصدار التقارير'}
+                                        ].map(perm => (
+                                            <label key={perm.id} className="flex items-center gap-3 cursor-pointer group">
+                                                <div className={`w-6 h-6 rounded flex items-center justify-center ${empForm.permissions[perm.id] ? 'bg-primary text-white' : 'bg-white border-2'}`}>
+                                                    {empForm.permissions[perm.id] && <i className="fa-solid fa-check text-xs"></i>}
+                                                </div>
+                                                <input type="checkbox" className="hidden" checked={empForm.permissions[perm.id]} onChange={e => setEmpForm({...empForm, permissions: {...empForm.permissions, [perm.id]: e.target.checked}})} />
+                                                <span className="text-sm font-bold text-gray-700">{perm.label}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                                <button type="submit" className="w-full bg-primary text-white py-4 rounded-xl font-black">حفظ الموظف</button>
+                            </form>
+                        </div>
+
+                        {/* قائمة الموظفين */}
+                        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100 mt-6">
+                            <h3 className="font-black text-lg text-primary border-b pb-3 mb-5">فريق العمل (مخزن في الفايربيس)</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {employees.map(emp => (
+                                    <div key={emp.id} className="p-4 border rounded-2xl bg-gray-50 flex flex-col justify-between">
+                                        <div>
+                                            <p className="font-bold text-dark">{emp.name}</p>
+                                            <p className="text-xs text-gray-500 font-sans" dir="ltr">{emp.email}</p>
+                                        </div>
+                                        <div className="mt-4 pt-3 border-t flex gap-2">
+                                            <button onClick={()=>setEmpForm(emp)} className="text-xs font-bold text-blue-600 bg-blue-100 px-3 py-1.5 rounded flex-1">تعديل الصلاحيات</button>
+                                            <button onClick={()=>showConfirm('حذف موظف','هل أنت متأكد؟', ()=>setEmployees(prev=>prev.filter(e=>e.id!==emp.id)), true)} className="text-xs font-bold text-red-600 bg-red-100 px-3 py-1.5 rounded flex-1">حذف</button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const Dashboard = () => {
+                if (!hasPermission('viewDashboard')) return <div className="p-10 text-center text-gray-400"><i className="fa-solid fa-shield-halved text-6xl mb-4 opacity-50"></i><p className="font-bold text-lg">صلاحية غير متوفرة لرؤية الإحصائيات.</p></div>;
+                const totalRevenue = sessionsHistory.reduce((sum, s) => sum + (s.totalSales || 0), 0);
+                const totalCost = sessionsHistory.reduce((sum, s) => sum + (s.totalCost || 0), 0);
+                const netProfit = sessionsHistory.reduce((sum, s) => sum + (s.netProfit || 0), 0);
+                const totalOrders = sessionsHistory.reduce((sum, s) => sum + (s.receipts ? s.receipts.length : 0), 0);
+                return (
+                    <div className="space-y-6 animate-fade-in pb-24 md:pb-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100"><p className="text-sm font-bold text-gray-500 mb-1">إجمالي الإيرادات</p><h3 className="text-2xl font-black text-green-600 truncate">{formatMoney(totalRevenue)}</h3></div>
+                            <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100"><p className="text-sm font-bold text-gray-500 mb-1">إجمالي التكاليف (المخزون)</p><h3 className="text-2xl font-black text-red-500 truncate">{formatMoney(totalCost)}</h3></div>
+                            <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100"><p className="text-sm font-bold text-gray-500 mb-1">صافي الأرباح المحققة</p><h3 className="text-2xl font-black text-primary truncate">{formatMoney(netProfit)}</h3></div>
+                            <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100"><p className="text-sm font-bold text-gray-500 mb-1">إجمالي الطلبات المباعة</p><h3 className="text-2xl font-black text-purple-600 truncate">{totalOrders} طلب</h3></div>
+                        </div>
+                    </div>
+                );
+            };
+
+
+            // ------------------------------------------------------------------------
+            // MAIN LAYOUT (SIDEBAR & BOTTOM NAV)
+            // ------------------------------------------------------------------------
+            
+            // ترتيب الأقسام ليكون نقطة البيع في البداية حسب الطلب
+            const navItems = [
+                { id: 'pos', icon: 'fa-cash-register', label: 'نقطة البيع (الكاشير)', show: hasPermission('managePos') },
+                { id: 'sessions', icon: 'fa-clock-rotate-left', label: 'الورديات (إغلاق ومسودة)', show: hasPermission('manageSessions') },
+                { id: 'yield', icon: 'fa-scale-balanced', label: 'حسابات الموارد', show: hasPermission('manageMenu') }, // القسم الجديد
+                { id: 'inventory', icon: 'fa-boxes-stacked', label: 'المخزون', show: hasPermission('manageInventory') },
+                { id: 'menu', icon: 'fa-book-open', label: 'المنيو والوصفات', show: hasPermission('manageMenu') },
+                { id: 'dashboard', icon: 'fa-chart-pie', label: 'الإحصائيات', show: hasPermission('viewDashboard') },
+                { id: 'settings', icon: 'fa-users-cog', label: 'الإعدادات والموظفين', show: currentUser.role === 'owner' },
+            ].filter(item => item.show);
+
+            const renderContent = () => {
+                switch(activeTab) {
+                    case 'pos': return <PointOfSale />;
+                    case 'sessions': return <SessionsManager />;
+                    case 'yield': return <YieldCalculator />;
+                    case 'inventory': return <InventoryManager />;
+                    case 'menu': return <MenuManager />;
+                    case 'dashboard': return <Dashboard />;
+                    case 'settings': return <SettingsManager />;
+                    default: return <div className="p-10 text-center font-bold">الرجاء اختيار قسم من القائمة</div>;
+                }
+            };
+
+            return (
+                <div className="flex h-screen bg-light font-cairo overflow-hidden flex-col md:flex-row">
+                    
+                    <Modal isOpen={confirmDialog.isOpen} title={confirmDialog.title} isDanger={confirmDialog.isDanger} onClose={() => setConfirmDialog({...confirmDialog, isOpen: false})}>
+                        <div className="text-center mb-8 mt-4"><p className="text-gray-700 font-bold text-lg">{confirmDialog.message}</p></div>
+                        <div className="flex gap-4 justify-center">
+                            <button onClick={() => { confirmDialog.onConfirm(); setConfirmDialog({...confirmDialog, isOpen: false}); }} className="flex-1 text-white py-4 rounded-xl font-black bg-primary">تأكيد</button>
+                            <button onClick={() => setConfirmDialog({...confirmDialog, isOpen: false})} className="flex-1 bg-gray-100 text-gray-600 py-4 rounded-xl font-bold">إلغاء</button>
+                        </div>
+                    </Modal>
+
+                    <ToastContainer toasts={toasts} removeToast={(id) => setToasts(t => t.filter(x => x.id !== id))} />
+
+                    {/* Sidebar Desktop */}
+                    <aside className="hidden md:flex flex-col w-[260px] bg-dark text-white z-20 shrink-0 shadow-xl">
+                        <div className="p-6 bg-gradient-to-b from-black/50 to-transparent">
+                            <h1 className="text-xl font-black truncate text-white">{settings.systemName}</h1>
+                            <p className="text-[10px] text-green-400 font-bold uppercase tracking-widest mt-1"><i className="fa-solid fa-cloud-check"></i> Cloud Sync</p>
+                            <div className="mt-5 flex items-center justify-between bg-white/5 p-3 rounded-2xl border border-white/10">
+                                <span className="text-sm font-bold truncate">{currentUser.name}</span>
+                                <button onClick={() => setCurrentUser(null)} className="text-red-400 hover:text-white transition-colors"><i className="fa-solid fa-power-off"></i></button>
+                            </div>
+                        </div>
+                        <nav className="flex-1 overflow-y-auto py-4 custom-scrollbar">
+                            <ul className="space-y-2 px-4">
+                                {navItems.map(item => (
+                                    <li key={item.id}>
+                                        <button onClick={() => setActiveTab(item.id)} className={`w-full flex items-center px-4 py-3.5 rounded-2xl text-right transition-all ${activeTab === item.id ? 'bg-primary font-black shadow-lg shadow-primary/30' : 'text-gray-400 font-bold hover:bg-white/5'}`}>
+                                            <i className={`fa-solid ${item.icon} ml-4 text-lg w-6 text-center ${activeTab === item.id ? 'text-accent' : ''}`}></i> {item.label}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    </aside>
+
+                    {/* Bottom Nav Mobile */}
+                    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-gray-200 z-[60] flex justify-around px-1 pt-1 pb-safe shadow-[0_-10px_20px_rgba(0,0,0,0.05)]">
+                        {navItems.slice(0, 5).map(item => (
+                            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center justify-center w-full p-2 transition-all duration-300 relative ${activeTab === item.id ? 'text-primary' : 'text-gray-400'}`}>
+                                <div className={`w-10 h-10 flex items-center justify-center rounded-2xl mb-1 transition-all ${activeTab === item.id ? 'bg-blue-50 text-primary shadow-inner scale-110' : ''}`}>
+                                    <i className={`fa-solid ${item.icon} text-lg`}></i>
+                                </div>
+                                <span className={`text-[9px] font-bold truncate text-center ${activeTab === item.id ? 'opacity-100' : 'opacity-0'}`}>{item.label.split(' ')[0]}</span>
+                            </button>
+                        ))}
+                    </nav>
+
+                    <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#f1f5f9] w-full">
+                        {/* Mobile Header */}
+                        <header className="md:hidden h-16 bg-white shadow-sm flex items-center px-4 justify-between z-10 shrink-0">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-dark rounded-xl flex items-center justify-center text-white"><i className="fa-solid fa-utensils text-sm"></i></div>
+                                <h2 className="font-black text-dark text-sm leading-tight">{settings.systemName}<br/><span className="text-[10px] text-gray-400 font-bold">{navItems.find(i=>i.id===activeTab)?.label}</span></h2>
+                            </div>
+                            <button onClick={() => setCurrentUser(null)} className="w-10 h-10 bg-red-50 text-red-500 rounded-xl flex items-center justify-center"><i className="fa-solid fa-power-off"></i></button>
+                        </header>
+
+                        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 custom-scrollbar relative z-0 scroll-smooth w-full">
+                            <div className="w-full max-w-[1600px] mx-auto h-full">
+                                {renderContent()}
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        }
+
+        // =========================================================================
+        // Boot Sequence
+        // =========================================================================
+        let isMounted = false;
+        const initReactApp = () => {
+            if (isMounted) return;
+            isMounted = true;
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            root.render(<App />);
+        };
+
+        if (window.firebaseDb) {
+            initReactApp();
+        } else {
+            window.addEventListener('firebaseReady', initReactApp);
+            // Fallback in case of network issues
+            setTimeout(() => { if (!isMounted) initReactApp(); }, 3500); 
+        }
+    </script>
+</body>
+</html>
